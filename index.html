@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pending</title>
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17181b" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1d1e21; --muted: #6c6e74; --line: #e4e2dc;
+    --accent: #1d1e21; --danger: #c2412d; --warn: #b7791f;
+    --office: #2f6fde; --home: #2e8b57; --personal: #8a4fd6;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181b; --card: #212226; --ink: #ececee; --muted: #9a9ca3; --line: #313238;
+      --accent: #ececee; --danger: #f07a62; --warn: #e3b05a;
+      --office: #6d9cf0; --home: #5cbf8a; --personal: #b48cf0;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 16px 16px 80px; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  header { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; }
+  header h1 { font-size: 24px; letter-spacing: -0.02em; margin: 0; flex: 1; }
+  .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted);
+          background: none; border: 0; padding: 6px 8px; border-radius: 8px; }
+  .sync:hover { background: var(--line); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--home); }
+  .dot.busy { background: var(--warn); animation: pulse 1s infinite; }
+  .dot.err { background: var(--danger); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .icon-btn { background: none; border: 0; padding: 8px; border-radius: 8px; color: var(--muted); line-height: 0; }
+  .icon-btn:hover { background: var(--line); color: var(--ink); }
+
+  .tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; scrollbar-width: none; }
+  .tab { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 14px;
+         font-size: 14px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .tab .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tab[aria-selected="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .tab[aria-selected="true"] .n { color: inherit; opacity: .7; }
+  .tab i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  form.add { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; margin-bottom: 18px; }
+  .add-row { display: flex; gap: 8px; }
+  .add-row input[type=text] { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 6px; outline: none; font-size: 16px; }
+  .add-btn { border: 0; background: var(--accent); color: var(--bg); border-radius: 9px; padding: 8px 16px; font-weight: 600; }
+  .add-btn:disabled { opacity: .35; cursor: default; }
+  .add-opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 8px; border-top: 1px solid var(--line); margin-top: 6px; }
+  .chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 10px; font-size: 13px; color: var(--muted);
+          display: inline-flex; align-items: center; gap: 5px; }
+  .chip[aria-pressed="true"] { color: var(--ink); border-color: currentColor; }
+  .chip.c-office[aria-pressed="true"] { color: var(--office); }
+  .chip.c-home[aria-pressed="true"] { color: var(--home); }
+  .chip.c-personal[aria-pressed="true"] { color: var(--personal); }
+  .chip.flag[aria-pressed="true"] { color: var(--danger); }
+  .date-chip { position: relative; }
+  .date-chip input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+  .spacer { flex: 1; }
+
+  .section-h { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);
+               text-transform: uppercase; letter-spacing: .06em; margin: 22px 4px 8px; }
+  .section-h button { background: none; border: 0; color: inherit; font: inherit; padding: 0; text-transform: inherit; letter-spacing: inherit; }
+  .section-h .right { margin-left: auto; text-transform: none; letter-spacing: 0; }
+  .section-h .right:hover { color: var(--danger); }
+
+  ul.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  ul.list:empty { display: none; }
+  li.task { display: flex; align-items: flex-start; gap: 10px; padding: 11px 10px 11px 12px; border-top: 1px solid var(--line); }
+  li.task:first-child { border-top: 0; }
+  .check { flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--line);
+           background: none; padding: 0; display: grid; place-items: center; }
+  .check:hover { border-color: var(--muted); }
+  li.done .check { background: var(--muted); border-color: var(--muted); }
+  li.done .check::after { content: ""; width: 9px; height: 5px; border: solid var(--card); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+  .body { flex: 1; min-width: 0; }
+  .text { word-wrap: break-word; white-space: pre-wrap; cursor: text; }
+  li.done .text { color: var(--muted); text-decoration: line-through; }
+  .text-edit { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; background: var(--bg); }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .meta:empty { display: none; }
+  .meta .cat::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 5px; vertical-align: 1px; }
+  .cat.office { color: var(--office); } .cat.home { color: var(--home); } .cat.personal { color: var(--personal); }
+  .due.overdue { color: var(--danger); font-weight: 600; }
+  .due.today { color: var(--warn); font-weight: 600; }
+  .actions { display: flex; gap: 0; flex: none; }
+  .actions button, .actions label { cursor: pointer; background: none; border: 0; color: var(--muted); padding: 2px 6px; border-radius: 6px; font-size: 15px; line-height: 1.3; }
+  .actions button:hover, .actions label:hover { background: var(--line); color: var(--ink); }
+  .actions .flag-on { color: var(--danger); }
+  .actions .del:hover { color: var(--danger); }
+  .move { position: relative; }
+  .move select, .move input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+  .empty b { display: block; color: var(--ink); font-size: 17px; margin-bottom: 4px; }
+
+  dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); padding: 20px; width: min(460px, calc(100vw - 24px)); }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog h2 { margin: 0 0 6px; font-size: 19px; }
+  dialog p { margin: 6px 0 12px; color: var(--muted); font-size: 14px; }
+  dialog label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  dialog input[type=password], dialog input[type=text] { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .btn { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 8px 14px; font-size: 14px; }
+  .btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+  .btn.danger { color: var(--danger); }
+  .status-line { font-size: 13px; margin-top: 10px; min-height: 1.4em; }
+  .status-line.err { color: var(--danger); }
+  details { margin-top: 14px; font-size: 14px; color: var(--muted); }
+  details ol { padding-left: 20px; margin: 8px 0; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0 4px; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+           background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 10px; font-size: 14px;
+           display: flex; gap: 14px; align-items: center; opacity: 0; pointer-events: none; transition: .2s; }
+  .toast.show { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+  .toast button { background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; padding: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Pending</h1>
+    <button class="sync" id="syncBtn" title="Sync settings"><span class="dot" id="syncDot"></span><span id="syncText">Local only</span></button>
+    <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+
+  <form class="add" id="addForm" autocomplete="off">
+    <div class="add-row">
+      <input type="text" id="addText" placeholder="Add a pending task…" maxlength="500" enterkeyhint="done">
+      <button class="add-btn" id="addBtn" type="submit" disabled>Add</button>
+    </div>
+    <div class="add-opts">
+      <span id="catChips"></span>
+      <span class="spacer"></span>
+      <label class="chip date-chip" id="dueChip">📅 <span id="dueLabel">Due date</span><input type="date" id="addDue" aria-label="Due date"></label>
+      <button type="button" class="chip flag" id="addFlag" aria-pressed="false" title="Important">⚑ Important</button>
+    </div>
+  </form>
+
+  <div id="pendingWrap">
+    <ul class="list" id="pendingList"></ul>
+    <div class="empty" id="empty" hidden><b>Nothing pending</b>Add what's on your plate above.</div>
+  </div>
+
+  <div id="doneWrap" hidden>
+    <div class="section-h">
+      <button id="doneToggle">▸ Done (<span id="doneCount">0</span>)</button>
+      <button class="right" id="clearDone">Clear done</button>
+    </div>
+    <ul class="list" id="doneList" hidden></ul>
+  </div>
+</div>
+
+<dialog id="settings">
+  <h2>Sync across devices</h2>
+  <p>Your list is saved in this browser. To see the same list at the office, at home and on your phone, connect a GitHub token: the list is stored in a secret Gist in your GitHub account.</p>
+  <label for="tokenInput">GitHub token (needs Gist permission only)</label>
+  <input type="password" id="tokenInput" placeholder="github_pat_… or ghp_…" autocomplete="off" spellcheck="false">
+  <label for="gistInput">Gist ID (leave blank — found or created automatically)</label>
+  <input type="text" id="gistInput" placeholder="auto" autocomplete="off" spellcheck="false">
+  <div class="status-line" id="setStatus"></div>
+  <div class="btns">
+    <button class="btn primary" id="connectBtn">Connect &amp; sync</button>
+    <button class="btn" id="syncNowBtn">Sync now</button>
+    <button class="btn danger" id="disconnectBtn">Disconnect this device</button>
+  </div>
+  <details>
+    <summary>How to make a token</summary>
+    <ol>
+      <li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
+      <li>Expiration: your choice (e.g. 1 year). Repository access: <b>Public repositories</b> (read-only, the minimum).</li>
+      <li>Account permissions → <b>Gists</b> → Read and write. Nothing else.</li>
+      <li>Generate, copy, paste above. Do the same paste on each device.</li>
+    </ol>
+    The token stays in this browser only. A secret Gist is unlisted but anyone with its link can read it — don't keep passwords in your tasks.
+  </details>
+  <hr>
+  <div class="btns">
+    <button class="btn" id="exportBtn">Export backup</button>
+    <button class="btn" id="importBtn">Import backup</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <span class="spacer"></span>
+    <button class="btn" id="closeSettings">Close</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- constants & storage ----------
+  const CATS = [
+    { id: 'office', label: 'Office' },
+    { id: 'home', label: 'Home' },
+    { id: 'personal', label: 'Personal' },
+  ];
+  const K = { tasks: 'pw.tasks', token: 'pw.token', gist: 'pw.gist', tab: 'pw.tab', lastCat: 'pw.lastCat' };
+  const GIST_FILE = 'pending-work.json';
+  const TOMBSTONE_DAYS = 30;
+  const $ = (id) => document.getElementById(id);
+
+  let tasks = load();
+  let tab = localStorage.getItem(K.tab) || 'all';
+  let addCat = localStorage.getItem(K.lastCat) || 'office';
+  let addFlag = false;
+  let showDone = false;
+  let editingId = null;
+
+  function load() {
+    try { const d = JSON.parse(localStorage.getItem(K.tasks)); return Array.isArray(d?.tasks) ? d.tasks : []; }
+    catch { return []; }
+  }
+  function save() { localStorage.setItem(K.tasks, JSON.stringify({ v: 1, tasks })); }
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const live = () => tasks.filter(t => !t.deleted);
+
+  function touch(t, changes) { Object.assign(t, changes, { updated: Date.now() }); save(); render(); queueSync(); }
+
+  // ---------- dates ----------
+  const pad = (n) => String(n).padStart(2, '0');
+  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  function dayDiff(s) {
+    const [y, m, d] = s.split('-').map(Number);
+    const a = new Date(y, m - 1, d), t = new Date(); t.setHours(0, 0, 0, 0);
+    return Math.round((a - t) / 86400000);
+  }
+  function dueText(s) {
+    const n = dayDiff(s);
+    if (n < 0) return { cls: 'overdue', txt: n === -1 ? 'Overdue · yesterday' : `Overdue · ${-n} days` };
+    if (n === 0) return { cls: 'today', txt: 'Due today' };
+    if (n === 1) return { cls: '', txt: 'Due tomorrow' };
+    const [y, m, d] = s.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    const opts = n < 7 ? { weekday: 'long' } : { weekday: 'short', day: 'numeric', month: 'short', year: y !== new Date().getFullYear() ? 'numeric' : undefined };
+    return { cls: '', txt: 'Due ' + dt.toLocaleDateString(undefined, opts) };
+  }
+
+  // ---------- rendering ----------
+  function el(tag, props = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') e.className = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if (v === true) e.setAttribute(k, '');
+      else if (v !== false && v != null) e.setAttribute(k, v);
+    }
+    for (const c of kids.flat()) if (c != null) e.append(c);
+    return e;
+  }
+
+  function sortPending(a, b) {
+    if (!!b.flag - !!a.flag) return !!b.flag - !!a.flag;
+    const ad = a.due || '9999', bd = b.due || '9999';
+    if (ad !== bd) return ad < bd ? -1 : 1;
+    return a.created - b.created;
+  }
+
+  function render() {
+    const all = live();
+    // tabs
+    const tabsEl = $('tabs'); tabsEl.textContent = '';
+    const count = (c) => all.filter(t => !t.done && (c === 'all' || t.cat === c)).length;
+    [{ id: 'all', label: 'All' }, ...CATS].forEach(c => {
+      tabsEl.append(el('button', { class: 'tab', role: 'tab', 'aria-selected': String(tab === c.id),
+        onclick: () => { tab = c.id; localStorage.setItem(K.tab, tab); if (c.id !== 'all') addCat = c.id; render(); } },
+        c.id !== 'all' ? el('i', { style: `background:var(--${c.id})` }) : null, c.label, el('span', { class: 'n' }, String(count(c.id)))));
+    });
+
+    // category chips in add form
+    const chips = $('catChips'); chips.textContent = '';
+    CATS.forEach(c => chips.append(el('button', { type: 'button', class: `chip c-${c.id}`, 'aria-pressed': String(addCat === c.id),
+      onclick: () => { addCat = c.id; localStorage.setItem(K.lastCat, addCat); render(); } }, c.label), ' '));
+
+    const inTab = all.filter(t => tab === 'all' || t.cat === tab);
+    const pending = inTab.filter(t => !t.done).sort(sortPending);
+    const done = inTab.filter(t => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+
+    const pl = $('pendingList'); pl.textContent = '';
+    pending.forEach(t => pl.append(row(t)));
+    $('empty').hidden = pending.length > 0;
+
+    $('doneWrap').hidden = done.length === 0;
+    $('doneCount').textContent = done.length;
+    $('doneToggle').firstChild.textContent = (showDone ? '▾' : '▸') + ' Done (';
+    const dl = $('doneList'); dl.textContent = ''; dl.hidden = !showDone;
+    if (showDone) done.forEach(t => dl.append(row(t)));
+
+    if (editingId) { const inp = document.querySelector('.text-edit'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }
+  }
+
+  function row(t) {
+    const meta = el('div', { class: 'meta' });
+    if (tab === 'all') meta.append(el('span', { class: `cat ${t.cat}` }, CATS.find(c => c.id === t.cat)?.label || t.cat));
+    if (t.due && !t.done) { const d = dueText(t.due); meta.append(el('span', { class: `due ${d.cls}` }, d.txt)); }
+
+    let textNode;
+    if (editingId === t.id) {
+      textNode = el('input', { class: 'text-edit', type: 'text', value: t.text, maxlength: '500' });
+      const finish = (commit) => {
+        if (editingId !== t.id) return;
+        editingId = null;
+        const v = textNode.value.trim();
+        if (commit && v && v !== t.text) touch(t, { text: v }); else render();
+      };
+      textNode.addEventListener('keydown', e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); });
+      textNode.addEventListener('blur', () => finish(true));
+    } else {
+      textNode = el('div', { class: 'text', title: 'Click to edit', onclick: () => { editingId = t.id; render(); } }, t.text);
+    }
+
+    // move-to-category + due date pickers
+    const moveSel = el('select', { 'aria-label': 'Move to', onchange: e => touch(t, { cat: e.target.value }) },
+      CATS.map(c => el('option', { value: c.id, selected: c.id === t.cat }, c.label)));
+    const dueIn = el('input', { type: 'date', value: t.due || '', 'aria-label': 'Due date',
+      onchange: e => touch(t, { due: e.target.value || null }) });
+
+    return el('li', { class: 'task' + (t.done ? ' done' : '') },
+      el('button', { class: 'check', 'aria-label': t.done ? 'Mark not done' : 'Mark done',
+        onclick: () => touch(t, { done: !t.done, doneAt: t.done ? null : Date.now() }) }),
+      el('div', { class: 'body' }, textNode, meta),
+      el('div', { class: 'actions' },
+        t.done ? null : el('button', { class: t.flag ? 'flag-on' : '', title: t.flag ? 'Unmark important' : 'Mark important',
+          onclick: () => touch(t, { flag: !t.flag }) }, '⚑'),
+        t.done ? null : el('label', { class: 'move', title: 'Set due date' }, '📅', dueIn),
+        el('label', { class: 'move', title: 'Move to list' }, '⇄', moveSel),
+        el('button', { class: 'del', title: 'Delete', onclick: () => remove([t]) }, '✕')));
+  }
+
+  // ---------- add ----------
+  const addText = $('addText'), addDue = $('addDue');
+  addText.addEventListener('input', () => { $('addBtn').disabled = !addText.value.trim(); });
+  addDue.addEventListener('change', () => {
+    $('dueLabel').textContent = addDue.value ? dueText(addDue.value).txt.replace(/^Due /, '') : 'Due date';
+    $('dueChip').setAttribute('aria-pressed', String(!!addDue.value));
+  });
+  $('addFlag').addEventListener('click', () => { addFlag = !addFlag; $('addFlag').setAttribute('aria-pressed', String(addFlag)); });
+  $('addForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const text = addText.value.trim(); if (!text) return;
+    const now = Date.now();
+    const cat = tab !== 'all' ? tab : addCat;
+    tasks.push({ id: uid(), text, cat, due: addDue.value || null, flag: addFlag, done: false, created: now, updated: now });
+    addText.value = ''; $('addBtn').disabled = true;
+    addDue.value = ''; addDue.dispatchEvent(new Event('change'));
+    addFlag = false; $('addFlag').setAttribute('aria-pressed', 'false');
+    save(); render(); queueSync();
+    addText.focus();
+  });
+
+  // ---------- delete with undo ----------
+  let undoTimer, undoSet = null;
+  function remove(list) {
+    const before = list.map(t => ({ t, snap: { ...t } }));
+    const now = Date.now();
+    list.forEach(t => { for (const k of Object.keys(t)) if (!['id'].includes(k)) delete t[k]; Object.assign(t, { deleted: true, updated: now }); });
+    save(); render(); queueSync();
+    undoSet = before;
+    $('toastMsg').textContent = list.length === 1 ? 'Task deleted' : `${list.length} tasks cleared`;
+    $('toast').classList.add('show');
+    clearTimeout(undoTimer); undoTimer = setTimeout(() => $('toast').classList.remove('show'), 5000);
+  }
+  $('toastUndo').addEventListener('click', () => {
+    if (!undoSet) return;
+    const now = Date.now();
+    undoSet.forEach(({ t, snap }) => { delete t.deleted; Object.assign(t, snap, { updated: now }); });
+    undoSet = null; $('toast').classList.remove('show');
+    save(); render(); queueSync();
+  });
+  $('doneToggle').addEventListener('click', () => { showDone = !showDone; render(); });
+  $('clearDone').addEventListener('click', () => {
+    const done = live().filter(t => t.done && (tab === 'all' || t.cat === tab));
+    if (done.length) remove(done);
+  });
+
+  // ---------- sync (GitHub Gist) ----------
+  const API = 'https://api.github.com';
+  let syncing = false, again = false, syncTimer = null;
+
+  function setSync(state, text) {
+    $('syncDot').className = 'dot ' + (state || '');
+    $('syncText').textContent = text;
+  }
+  function headers() {
+    return { 'Authorization': 'Bearer ' + localStorage.getItem(K.token), 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  }
+  async function gh(path, opts = {}) {
+    const r = await fetch(API + path, { ...opts, cache: 'no-store', headers: { ...headers(), ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+    if (!r.ok) { const err = new Error(r.status === 401 ? 'Token rejected — check it or make a new one' : r.status === 403 ? 'Token lacks Gist permission (or rate limited)' : `GitHub error ${r.status}`); err.status = r.status; throw err; }
+    return r.json();
+  }
+  function payload(list) { return JSON.stringify({ v: 1, app: 'pending-work', tasks: list }, null, 1); }
+
+  async function findOrCreateGist() {
+    for (let page = 1; page <= 5; page++) {
+      const list = await gh(`/gists?per_page=100&page=${page}`);
+      const hit = list.find(g => g.files && g.files[GIST_FILE]);
+      if (hit) return hit.id;
+      if (list.length < 100) break;
+    }
+    const created = await gh('/gists', { method: 'POST', body: JSON.stringify({
+      description: 'Pending work — data for my to-do app (do not edit by hand)', public: false,
+      files: { [GIST_FILE]: { content: payload(tasks) } } }) });
+    return created.id;
+  }
+
+  async function pull(id) {
+    const g = await gh('/gists/' + id);
+    const f = g.files?.[GIST_FILE];
+    if (!f) return [];
+    let content = f.content;
+    if (f.truncated) content = await (await fetch(f.raw_url, { cache: 'no-store' })).text();
+    try { const d = JSON.parse(content); return Array.isArray(d.tasks) ? d.tasks : []; } catch { return []; }
+  }
+
+  function merge(a, b) {
+    const m = new Map();
+    for (const t of [...a, ...b]) { const cur = m.get(t.id); if (!cur || (t.updated || 0) > (cur.updated || 0)) m.set(t.id, t); }
+    const cutoff = Date.now() - TOMBSTONE_DAYS * 86400000;
+    return [...m.values()].filter(t => !(t.deleted && t.updated < cutoff)).sort((x, y) => (x.created || 0) - (y.created || 0) || (x.id < y.id ? -1 : 1));
+  }
+  const canon = (list) => JSON.stringify([...list].sort((x, y) => (x.id < y.id ? -1 : 1)));
+
+  async function sync() {
+    if (!localStorage.getItem(K.token)) { setSync('', 'Local only'); return; }
+    if (syncing) { again = true; return; }
+    syncing = true; setSync('busy', 'Syncing…');
+    try {
+      let id = localStorage.getItem(K.gist);
+      if (!id) { id = await findOrCreateGist(); localStorage.setItem(K.gist, id); }
+      let remote;
+      try { remote = await pull(id); }
+      catch (e) { if (e.status === 404) { localStorage.removeItem(K.gist); throw new Error('Gist not found — press Sync now to recreate'); } throw e; }
+      const merged = merge(tasks, remote);
+      if (canon(merged) !== canon(remote)) {
+        await gh('/gists/' + id, { method: 'PATCH', body: JSON.stringify({ files: { [GIST_FILE]: { content: payload(merged) } } }) });
+      }
+      // keep any edits made while we were awaiting the network
+      tasks = merge(merged, tasks);
+      save(); if (!editingId) render();
+      setSync('ok', 'Synced ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+      $('gistInput').value = id;
+      return true;
+    } catch (e) {
+      setSync('err', 'Sync failed');
+      $('setStatus').textContent = e.message || String(e); $('setStatus').className = 'status-line err';
+      return false;
+    } finally {
+      syncing = false;
+      if (again) { again = false; queueSync(300); }
+    }
+  }
+  function queueSync(ms = 1200) {
+    if (!localStorage.getItem(K.token)) return;
+    clearTimeout(syncTimer); syncTimer = setTimeout(sync, ms);
+  }
+
+  // pull when the app comes back into view, and every 2 min while visible
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); queueSync(200); } });
+  window.addEventListener('online', () => queueSync(200));
+  setInterval(() => { if (document.visibilityState === 'visible') queueSync(0); }, 120000);
+  // re-render at midnight-ish so "Due today" labels stay right
+  setInterval(() => { if (!editingId) render(); }, 600000);
+
+  // ---------- settings dialog ----------
+  const dlg = $('settings');
+  function openSettings() {
+    $('tokenInput').value = localStorage.getItem(K.token) || '';
+    $('gistInput').value = localStorage.getItem(K.gist) || '';
+    $('setStatus').textContent = localStorage.getItem(K.token) ? $('syncText').textContent : 'Not connected — this list lives only in this browser.';
+    $('setStatus').className = 'status-line';
+    dlg.showModal();
+  }
+  $('settingsBtn').addEventListener('click', openSettings);
+  $('syncBtn').addEventListener('click', openSettings);
+  $('closeSettings').addEventListener('click', () => dlg.close());
+  $('connectBtn').addEventListener('click', async () => {
+    const tok = $('tokenInput').value.trim();
+    if (!tok) { $('setStatus').textContent = 'Paste a token first.'; $('setStatus').className = 'status-line err'; return; }
+    localStorage.setItem(K.token, tok);
+    const gid = $('gistInput').value.trim();
+    if (gid) localStorage.setItem(K.gist, gid); else localStorage.removeItem(K.gist);
+    $('setStatus').textContent = 'Connecting…'; $('setStatus').className = 'status-line';
+    if (await sync()) { $('setStatus').textContent = 'Connected. Paste the same token on your other devices.'; }
+  });
+  $('syncNowBtn').addEventListener('click', async () => {
+    $('setStatus').textContent = 'Syncing…'; $('setStatus').className = 'status-line';
+    if (await sync()) $('setStatus').textContent = $('syncText').textContent;
+  });
+  $('disconnectBtn').addEventListener('click', () => {
+    localStorage.removeItem(K.token); localStorage.removeItem(K.gist);
+    $('tokenInput').value = ''; $('gistInput').value = '';
+    setSync('', 'Local only');
+    $('setStatus').textContent = 'Disconnected. Your tasks stay in this browser; the Gist is untouched.'; $('setStatus').className = 'status-line';
+  });
+  $('exportBtn').addEventListener('click', () => {
+    const blob = new Blob([payload(tasks)], { type: 'application/json' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: `pending-work-${ymd(new Date())}.json` });
+    document.body.append(a); a.click(); a.remove();
+  });
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!Array.isArray(d.tasks)) throw new Error('Not a backup file');
+      tasks = merge(tasks, d.tasks.filter(t => t && t.id));
+      save(); render(); queueSync(0);
+      $('setStatus').textContent = `Imported ${d.tasks.length} tasks (merged with what's here).`; $('setStatus').className = 'status-line';
+    } catch (err) { $('setStatus').textContent = 'Import failed: ' + err.message; $('setStatus').className = 'status-line err'; }
+    e.target.value = '';
+  });
+
+  // keyboard: "n" focuses the add box
+  document.addEventListener('keydown', e => {
+    if (e.key === 'n' && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !dlg.open) { e.preventDefault(); addText.focus(); }
+  });
+
+  // cross-tab: another tab of this app on the same device changed the list
+  window.addEventListener('storage', e => { if (e.key === K.tasks) { tasks = load(); render(); } });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  render();
+  if (localStorage.getItem(K.token)) sync(); else setSync('', 'Local only');
+})();
+</script>
+</body>
+</html>
