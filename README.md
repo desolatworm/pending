@@ -7,6 +7,11 @@ One static page. No server, nothing to keep awake. Hosted free on GitHub Pages.
 - Tap the text to edit, ⇄ to move to another list, 📅 to change the date, ✕ to delete (with Undo).
 - Ticked tasks drop into **Done**; "Clear done" empties it.
 - Press `n` on a keyboard to jump to the add box.
+- **Auto-grouping:** as you type, the Office / Home / Personal chip picks itself (marked ✨auto) from
+  English and Bahasa Malaysia words — *basuh pinggan, pergi pasar, beli barang anak dekat stationary* → Home;
+  *hantar laporan, mesyuarat, slide bengkel* → Office; *road tax, servis kereta, klinik gigi* → Personal.
+  Tap a different chip to override. When you override, or move a task with ⇄, it learns those words for next time
+  (and the learned words sync to your other devices).
 
 ## Files
 | File | What |
